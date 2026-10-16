@@ -232,16 +232,13 @@ export default function TaskManager() {
     }
     setShowForm(false)
 
-    // The nightly cron builds instances 60 days ahead. Without this, a task
-    // assigned to a new joiner this morning shows nothing on their checklist
-    // until tomorrow's run.
-    const { data: gen } = await supabase.rpc('admin_generate_instances', { p_days: 60 })
-    const created = gen?.[0]?.success ? gen[0].created : null
-
-    setMessage(
-      (form.task_id ? 'Task updated' : 'Task created') +
-      (created ? ` · ${created} day(s) of tasks generated` : '')
-    )
+    // No generation call needed here. Since migration 22 a database trigger
+    // resyncs THIS task the moment it is created or its schedule changes:
+    // the days it no longer falls on are removed from the checklist, and the
+    // days it now falls on are added, from today onward. Doing it in the
+    // database means an edit made anywhere — not just this screen — takes
+    // effect, and it touches one task instead of regenerating everyone's.
+    setMessage(form.task_id ? 'Task updated — checklist adjusted from today' : 'Task created')
     await fetchData()
     setTimeout(() => setMessage(''), 6000)
   }
